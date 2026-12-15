@@ -1,0 +1,12 @@
+{
+  "name": "tanda-tangan-digital",
+  "version": "1.0.0",
+  "description": "Aplikasi web tanda tangan digital dokumen dengan SHA-256 dan ECDSA P-256",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

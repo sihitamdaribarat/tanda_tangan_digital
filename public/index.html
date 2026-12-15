@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tanda Tangan Digital Dokumen</title>
+  <meta name="description" content="Tanda tangani dan verifikasi dokumen dengan SHA-256 dan ECDSA P-256 langsung di browser.">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div class="desk">
+    <header class="top">
+      <p class="brand">Tanda Tangan Digital <span>SHA-256 + ECDSA P-256</span></p>
+      <nav aria-label="Modul">
+        <a href="#kunci">Kunci</a>
+        <a href="#tandatangani">Tanda tangani</a>
+        <a href="#verifikasi">Verifikasi</a>
+      </nav>
+    </header>
+
+    <main>
+      <noscript><p class="notice bad">Aplikasi ini memerlukan JavaScript.</p></noscript>
+      <p class="notice bad" id="insecure" hidden>
+        Browser mematikan fitur kriptografi di halaman ini. Buka aplikasi lewat HTTPS atau http://localhost.
+      </p>
+
+      <!-- Modul 1 -->
+      <section id="view-kunci" hidden>
+        <h1>Pasangan kunci</h1>
+        <p class="lead">Kunci privat dipakai untuk menandatangani dan hanya Anda yang memegangnya. Kunci publik dibagikan supaya orang lain bisa memeriksa tanda tangan Anda.</p>
+
+        <form id="form-generate" novalidate>
+          <div class="pair">
+            <div class="field">
+              <label for="owner-name">Nama pemilik</label>
+              <input id="owner-name" type="text" maxlength="80" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="owner-affiliation">Keterangan <span class="optional">opsional, tampil di direktori</span></label>
+              <input id="owner-affiliation" type="text" maxlength="80" autocomplete="off" placeholder="NIM atau instansi">
+            </div>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Buat pasangan kunci</button>
+            <label class="button" for="open-key">Buka kunci privat yang sudah ada</label>
+            <input class="visually-hidden" id="open-key" type="file" accept=".pem,.key,.jwk,.json">
+          </div>
+          <p class="error" role="alert" hidden></p>
+        </form>
+
+        <div class="card" id="active-key" hidden>
+          <h2 id="active-key-title"></h2>
+          <p class="label">Sidik jari kunci publik</p>
+          <p class="mono wrap" id="active-key-fingerprint"></p>
+          <div class="keyrow" id="private-downloads">
+            <div>
+              <h3>Kunci privat</h3>
+              <p>Simpan sekarang. Kunci ini hilang saat halaman ditutup, dan siapa pun yang memilikinya bisa menandatangani atas nama Anda.</p>
+            </div>
+            <div class="actions">
+              <button type="button" data-download="private-pem">Unduh PEM</button>
+              <button type="button" data-download="private-jwk">Unduh JWK</button>
+            </div>
+          </div>
+          <div class="keyrow">
+            <div>
+              <h3>Kunci publik</h3>
+              <p>Aman dibagikan. Publikasikan ke direktori agar bisa dipilih saat verifikasi.</p>
+            </div>
+            <div class="actions">
+              <button type="button" data-download="public-pem">Unduh PEM</button>
+              <button type="button" data-download="public-jwk">Unduh JWK</button>
+              <button class="primary" type="button" id="publish">Publikasikan</button>
+            </div>
+          </div>
+          <p class="error" id="publish-error" role="alert" hidden></p>
+          <p class="success" id="publish-success" role="status" hidden></p>
+        </div>
+
+        <h2>Direktori kunci publik</h2>
+        <p>Nama di sini diisi sendiri oleh pemilik kunci. Cocokkan sidik jarinya langsung dengan orangnya sebelum mempercayai sebuah kunci.</p>
+        <div id="directory" aria-live="polite"></div>
+      </section>
+
+      <!-- Modul 2 -->
+      <section id="view-tandatangani" hidden>
+        <h1>Tanda tangani dokumen</h1>
+        <p class="lead">Dokumen dan kunci privat diproses di browser ini dan tidak dikirim ke server.</p>
+
+        <form id="form-sign" novalidate>
+          <div class="field" data-file="sign-document">
+            <label for="sign-document">Dokumen</label>
+            <input id="sign-document" type="file" accept=".pdf,.docx,.txt,image/*">
+          </div>
+          <div class="field" data-file="sign-key">
+            <label for="sign-key">Kunci privat</label>
+            <input id="sign-key" type="file" accept=".pem,.key,.jwk,.json">
+          </div>
+          <div class="pair">
+            <div class="field">
+              <label for="signer-name">Nama penandatangan</label>
+              <input id="signer-name" type="text" maxlength="80" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="sign-format">Format berkas tanda tangan</label>
+              <select id="sign-format">
+                <option value=".sig.json">.json</option>
+                <option value=".sig">.sig</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions"><button class="primary" type="submit">Tanda tangani</button></div>
+          <p class="error" role="alert" hidden></p>
+        </form>
+        <div id="sign-result" aria-live="polite"></div>
+      </section>
+
+      <!-- Modul 3 -->
+      <section id="view-verifikasi" hidden>
+        <h1>Verifikasi dokumen</h1>
+        <p class="lead">Periksa apakah dokumen masih utuh dan benar ditandatangani oleh pemilik kunci publik.</p>
+
+        <form id="form-verify" novalidate>
+          <div class="pair">
+            <div class="field" data-file="verify-document">
+              <label for="verify-document">Dokumen yang diterima</label>
+              <input id="verify-document" type="file" accept=".pdf,.docx,.txt,image/*">
+            </div>
+            <div class="field" data-file="verify-signature">
+              <label for="verify-signature">Berkas tanda tangan</label>
+              <input id="verify-signature" type="file" accept=".json,.sig">
+            </div>
+          </div>
+          <fieldset>
+            <legend>Kunci publik pengirim</legend>
+            <div class="choices">
+              <label><input type="radio" name="key-source" value="directory" checked> Pilih dari direktori</label>
+              <label><input type="radio" name="key-source" value="file"> Unggah berkas kunci</label>
+            </div>
+            <div class="field" id="source-directory">
+              <label class="visually-hidden" for="verify-key-select">Kunci dari direktori</label>
+              <select id="verify-key-select"></select>
+            </div>
+            <div class="field" id="source-file" data-file="verify-key" hidden>
+              <label class="visually-hidden" for="verify-key">Berkas kunci publik</label>
+              <input id="verify-key" type="file" accept=".pem,.pub,.jwk,.json">
+            </div>
+          </fieldset>
+          <div class="actions"><button class="primary" type="submit">Verifikasi</button></div>
+          <p class="error" role="alert" hidden></p>
+        </form>
+        <div id="verify-result" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modul 4 -->
+  <aside class="inspector" aria-labelledby="inspector-title">
+    <div class="inspector-head">
+      <h2 id="inspector-title">Panel inspeksi</h2>
+      <div class="toggle" role="group" aria-label="Format nilai">
+        <button type="button" data-encoding="hex" aria-pressed="true">Hex</button>
+        <button type="button" data-encoding="base64" aria-pressed="false">Base64</button>
+      </div>
+    </div>
+    <div id="inspector-body"></div>
+  </aside>
+</body>
+</html>
