@@ -1,5 +1,7 @@
-# Plain HTML/CSS/JS app with no dependencies and no compile step:
-# Netlify publishes the static files in public/ as they are.
+# The page itself is plain HTML/CSS/JS with no compile step, so Netlify publishes
+# public/ as it is. The public-key directory (/api/keys) runs as a Netlify Function
+# from netlify/functions/ and stores keys in Netlify Database; its migrations in
+# netlify/database/migrations/ are applied automatically on deploy.
 [build]
   publish = "public"
   command = ""

@@ -112,6 +112,12 @@ contoh/                    Dokumen untuk skenario pengujian
 
 ## Deploy
 
+### Netlify
+
+Repositori ini sudah siap untuk Netlify lewat `netlify.toml`. Halaman disajikan langsung dari folder `public/`, dan direktori kunci publik (`/api/keys`) berjalan sebagai Netlify Function (`netlify/functions/keys.mts`) yang menyimpan kunci di Netlify Database. Tabelnya dibuat otomatis dari migrasi di `netlify/database/migrations/` saat deploy. Aturan pendaftaran kunci ada di `lib/key-entry.js` dan dipakai bersama dengan `server.js`.
+
+### Layanan Node.js lain
+
 Aplikasi berjalan di layanan apa pun yang mendukung Node.js dan HTTPS, misalnya Render atau Railway.
 
 - Build command: kosongkan, atau `npm install`
