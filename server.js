@@ -6,12 +6,10 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { InputError, publicKeyFromJwk, verifyDirectoryProof } from './public/js/crypto-core.js';
+import { appendEntry, buildEntry, HttpError, MAX_BODY, parseJson, statusOf } from './lib/key-directory.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, 'public');
-const MAX_BODY = 8 * 1024;
-const MAX_KEYS = 2000;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -30,13 +28,6 @@ const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
 /** Direktori kunci publik yang disimpan sebagai satu berkas JSON. */
 function openDirectory(dataDir) {
   const path = join(dataDir, 'public-keys.json');
@@ -50,15 +41,7 @@ function openDirectory(dataDir) {
   return {
     list: () => keys,
     add(entry) {
-      const sameName = (other) => other.name.toLocaleLowerCase('id') === entry.name.toLocaleLowerCase('id');
-      if (keys.some((other) => other.fingerprint === entry.fingerprint)) {
-        throw new HttpError(409, 'Kunci publik ini sudah ada di direktori.');
-      }
-      if (keys.some(sameName)) {
-        throw new HttpError(409, `Nama "${entry.name}" sudah dipakai kunci lain di direktori. Gunakan nama yang berbeda.`);
-      }
-      if (keys.length >= MAX_KEYS) throw new HttpError(507, 'Direktori kunci sudah penuh.');
-      const next = [...keys, entry];
+      const next = appendEntry(keys, entry);
       // Tulis ke berkas sementara lalu ganti nama, agar berkas utama tidak pernah setengah jadi.
       writeFileSync(`${path}.tmp`, JSON.stringify(next, null, 2));
       renameSync(`${path}.tmp`, path);
@@ -75,36 +58,11 @@ async function readJson(req) {
     if (size > MAX_BODY) throw new HttpError(413, 'Permintaan terlalu besar.');
     chunks.push(chunk);
   }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new HttpError(400, 'Isi permintaan bukan JSON yang sah.');
-  }
-}
-
-function cleanText(value, label, { max, required }) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (required && !text) throw new HttpError(400, `${label} wajib diisi.`);
-  if (text.length > max) throw new HttpError(400, `${label} maksimal ${max} karakter.`);
-  if (/\p{C}/u.test(text)) throw new HttpError(400, `${label} mengandung karakter yang tidak diizinkan.`);
-  return text;
+  return parseJson(Buffer.concat(chunks).toString('utf8'));
 }
 
 async function publishKey(directory, body) {
-  const name = cleanText(body?.name, 'Nama', { max: 80, required: true });
-  const affiliation = cleanText(body?.affiliation, 'Keterangan', { max: 80, required: false });
-  const publicKey = await publicKeyFromJwk(body?.publicKey);
-  // Hanya pemegang kunci privat yang boleh mendaftarkan kunci publik pasangannya.
-  if (!(await verifyDirectoryProof(publicKey, name, affiliation, body.proof))) {
-    throw new HttpError(400, 'Bukti kepemilikan kunci tidak sah.');
-  }
-  const entry = {
-    name,
-    affiliation,
-    fingerprint: publicKey.fingerprint,
-    publicKey: publicKey.jwk,
-    publishedAt: new Date().toISOString(),
-  };
+  const entry = await buildEntry(body);
   directory.add(entry);
   return entry;
 }
@@ -147,7 +105,7 @@ export function createApp({ dataDir }) {
       }
       await serveStatic(req, res, pathname);
     } catch (error) {
-      const status = error instanceof InputError ? 400 : error.status ?? 500;
+      const status = statusOf(error);
       if (status === 500) console.error(error);
       sendJson(res, status, { error: status === 500 ? 'Terjadi kesalahan di server.' : error.message });
     }

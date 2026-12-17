@@ -84,7 +84,9 @@ Web Crypto API hanya menjawab benar atau salah. Karena itu nilai w, u₁, u₂, 
 ### Struktur kode
 
 ```
-server.js                  Server halaman dan direktori kunci publik
+server.js                  Server halaman dan direktori kunci publik (lokal, Render, Railway)
+lib/key-directory.js       Aturan direktori kunci publik
+netlify/functions/keys.mjs Direktori kunci publik untuk Netlify
 public/js/crypto-core.js   Kunci, hash, tanda tangan, verifikasi
 public/js/p256-trace.js    Perhitungan langkah verifikasi untuk panel inspeksi
 public/js/inspector.js     Panel inspeksi
@@ -124,3 +126,13 @@ Aplikasi berjalan di layanan apa pun yang mendukung Node.js dan HTTPS, misalnya 
 | `DATA_DIR` | Folder penyimpanan direktori kunci publik | `data` |
 
 Direktori kunci disimpan di `DATA_DIR/public-keys.json`. Jika layanan hosting tidak menyediakan penyimpanan permanen, direktori akan kosong lagi setiap kali server dimulai ulang. Arahkan `DATA_DIR` ke disk permanen, atau verifikasi dengan mengunggah berkas kunci publik.
+
+### Netlify
+
+Netlify tidak menjalankan `server.js`. Konfigurasinya ada di `netlify.toml`:
+
+- Halaman disajikan dari folder `public/`.
+- `/api/keys` ditangani oleh `netlify/functions/keys.mjs`, dan direktori kunci disimpan permanen di Netlify Blobs.
+- Header keamanan (Content Security Policy dan lainnya) sama dengan yang dikirim `server.js`.
+
+Hubungkan repositori ke Netlify dan kosongkan build command. Publish directory dan functions directory diambil dari `netlify.toml`, dan nilai di berkas ini menimpa pengaturan di dasbor Netlify. Aturan direktori kunci ada di `lib/key-directory.js` dan dipakai bersama oleh `server.js` serta fungsi Netlify.

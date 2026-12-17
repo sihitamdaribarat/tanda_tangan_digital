@@ -4,9 +4,14 @@
   "description": "Aplikasi web tanda tangan digital dokumen dengan SHA-256 dan ECDSA P-256",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
   }
 }

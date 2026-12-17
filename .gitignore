@@ -1,0 +1,9 @@
+node_modules/
+data/
+
+# Kunci dan tanda tangan hasil uji coba: jangan pernah masuk repositori
+*.pem
+*.jwk
+*.jwk.json
+*.sig
+*.sig.json
