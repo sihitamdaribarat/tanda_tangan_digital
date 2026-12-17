@@ -1,0 +1,17 @@
+# The page itself is plain HTML/CSS/JS with no compile step, so Netlify publishes
+# public/ as it is. The public-key directory (/api/keys) runs as a Netlify Function
+# from netlify/functions/ and stores keys in Netlify Database; its migrations in
+# netlify/database/migrations/ are applied automatically on deploy.
+[build]
+  publish = "public"
+  command = ""
+
+# Same security headers server.js sends locally, so the deployed site keeps
+# its Content Security Policy (no third-party scripts, no sending data elsewhere).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Cross-Origin-Opener-Policy = "same-origin"
