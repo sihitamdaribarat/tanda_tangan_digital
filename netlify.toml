@@ -1,0 +1,15 @@
+# Plain HTML/CSS/JS app with no dependencies and no compile step:
+# Netlify publishes the static files in public/ as they are.
+[build]
+  publish = "public"
+  command = ""
+
+# Same security headers server.js sends locally, so the deployed site keeps
+# its Content Security Policy (no third-party scripts, no sending data elsewhere).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Cross-Origin-Opener-Policy = "same-origin"
